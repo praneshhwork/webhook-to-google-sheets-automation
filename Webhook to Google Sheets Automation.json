@@ -1,0 +1,276 @@
+{
+  "name": "Webhook to Google Sheets Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "form-submission",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f3a8a9b2-c68b-4c31-864f-a226b43ecd99",
+      "name": "Webhook",
+      "webhookId": "fef96399-8804-4995-9e7e-5df01297964c"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst body = $input.first().json.body ?? $input.first().json;\n\nconst name = String(body.name ?? '').trim();\nconst email = String(body.email ?? '').trim().toLowerCase();\nconst phone = String(body.phone ?? '').trim();\nconst message = String(body.message ?? '').trim();\n\nconst emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\nconst errors = [];\n\nif (!name) errors.push('Name is required');\nif (!email) errors.push('Email is required');\nif (email && !emailPattern.test(email)) {\n  errors.push('Invalid email format');\n}\n\nreturn [{\n  json: {\n    name,\n    email,\n    phone,\n    message,\n    timestamp: new Date().toISOString(),\n    isValid: errors.length === 0,\n    errors\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "319d8175-4041-41c7-ab67-7b2c3457a0a0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1d9d5a0e-081e-4dfd-9677-be584850eb72",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "bc3a36be-4c20-4287-bb9e-bc39736d4eb5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1yWQSzZNXNSVg4HLNvL5qgScEsUG1five8xiyS7oQSFQ",
+          "mode": "list",
+          "cachedResultName": "n8n spreadsheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yWQSzZNXNSVg4HLNvL5qgScEsUG1five8xiyS7oQSFQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yWQSzZNXNSVg4HLNvL5qgScEsUG1five8xiyS7oQSFQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ $json.phone }}",
+            "Message": "={{ $('Code in JavaScript').item.json.message }}",
+            "Timestamp": "={{ $('Code in JavaScript').item.json.timestamp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "dbe2f55a-b184-4a97-88b6-9087bda8c2f4",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m7HYBdfcaHTublSo",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": true,\n  \"message\": \"Your form has been submitted successfully!\",\n  \"status\": \"saved\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "67196da0-c288-4f6a-ba1b-a8667d20c9e7",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "sendTo": "praneshhwork@gmail.com",
+        "subject": "Form Submission Confirmation",
+        "message": "  Hi {{ $json.name }},  Thank you for submitting your information!  We have successfully received and saved your form submission.  Our team will review your message and get back to you if necessary.  Thank you for your interest!  Best regards, Support Team<!DOCTYPE html> <html> <head>   <title>Contact Form</title> </head> <body>  <h2>Contact Us</h2>  <form id=\"contactForm\">   <input name=\"name\" placeholder=\"Your Name\" required>   <br><br>    <input name=\"email\" type=\"email\"          placeholder=\"Your Email\" required>   <br><br>    <input name=\"phone\" placeholder=\"Phone Number\">   <br><br>    <textarea name=\"message\"             placeholder=\"Your Message\"></textarea>   <br><br>    <button type=\"submit\">Submit</button> </form>  <p id=\"result\"></p>  <script> const webhookURL = \"YOUR_WEBHOOK_URL\";  document.getElementById(\"contactForm\") .addEventListener(\"submit\", async function(e) {    e.preventDefault();    const formData = new FormData(this);   const data = Object.fromEntries(formData.entries());    const result = document.getElementById(\"result\");    try {     const response = await fetch(webhookURL, {       method: \"POST\",       headers: {         \"Content-Type\": \"application/json\"       },       body: JSON.stringify(data)     });      const output = await response.json();      if (!response.ok) {       throw new Error(output.message || \"Submission failed\");     }      result.textContent = output.message;     this.reset();    } catch (error) {     result.textContent = error.message;   } }); </script>  </body> </html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "a4bc5037-91bb-4deb-9145-1f3a884ef4c0",
+      "name": "Send a message",
+      "webhookId": "7d283d1d-ec13-495c-86fa-8080cbe906d2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2NNXWbI2rSm5cvIn",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8c1fe0d8-c36a-4806-818c-9e754c756a02",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e605f19d96f2b29841820c358776327485a317a6b047d3223ac32ef37f11ea7d"
+  },
+  "nodeGroups": [],
+  "id": "1IPCE86g66dr0YYO",
+  "tags": []
+}
